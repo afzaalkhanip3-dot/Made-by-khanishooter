@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audio to Video Maker</title>
+<style>
+  :root{
+    --navy:#0f172a;
+    --navy-2:#1e293b;
+    --bg:#f4f5f7;
+    --card:#ffffff;
+    --border:#e5e7eb;
+    --text:#111827;
+    --muted:#6b7280;
+    --accent:#2563eb;
+    --danger:#dc2626;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--text);
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:16px 16px 80px;}
+  h1{font-size:20px;margin:8px 0 20px;}
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:14px;
+    padding:18px; margin-bottom:16px;
+  }
+  .card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px;}
+  label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px;}
+  label:first-child{margin-top:0;}
+  input[type=text], input[type=file], textarea, select{
+    width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:10px;
+    font-size:14px; background:#fff; color:var(--text);
+  }
+  textarea{min-height:100px; resize:vertical; font-family:inherit;}
+  .hint{font-size:12px;color:var(--muted);margin-top:4px;}
+  .row{display:flex;align-items:center;gap:8px;}
+  .btn{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    width:100%; padding:14px; border-radius:12px; border:none; cursor:pointer;
+    font-size:15px; font-weight:600; margin-bottom:10px;
+  }
+  .btn-primary{background:var(--navy); color:#fff;}
+  .btn-primary:disabled{background:#94a3b8;cursor:not-allowed;}
+  .btn-secondary{background:#eef0f3; color:var(--text);}
+  .btn-danger{background:var(--danger); color:#fff;}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text); padding:8px 10px; font-size:13px; width:auto; margin:0;}
+  input[type=range]{width:100%;}
+  .seg-card{border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:10px;display:flex;gap:10px;}
+  .seg-thumb{width:84px;height:84px;flex-shrink:0;border-radius:8px;background:#e5e7eb;object-fit:cover;}
+  .seg-meta{font-size:12px;color:var(--muted);margin-bottom:2px;}
+  .seg-text{font-size:14px;margin-bottom:8px;}
+  .progress{height:8px;background:#e5e7eb;border-radius:999px;overflow:hidden;margin:10px 0;}
+  .progress-fill{height:100%;background:var(--navy);width:0%;transition:width .2s;}
+  .status{font-size:13px;color:var(--muted);margin-bottom:8px;}
+  .checkbox-row{display:flex; gap:10px; align-items:flex-start; border:1px solid var(--border); border-radius:10px; padding:10px 12px;}
+  .checkbox-row input{margin-top:3px;}
+  video{width:100%;border-radius:10px;background:#000;}
+  .badge{background:#eef2ff;color:#3730a3;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:600;}
+  .key-note{font-size:12px;color:var(--muted);background:#fffbeb;border:1px solid #fde68a;padding:8px 10px;border-radius:8px;margin-bottom:12px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎬 Audio to Video Maker</h1>
+
+  <!-- API KEY -->
+  <div class="card">
+    <h2>🔑 Pexels API Key</h2>
+    <div class="key-note">Free key le lo yahan se: <a href="https://www.pexels.com/api/" target="_blank">pexels.com/api</a>. Ye sirf tumhare browser me save hoti hai, kahin bhejta nahi.</div>
+    <input type="text" id="pexelsKey" placeholder="Paste your Pexels API key">
+  </div>
+
+  <!-- AUDIO -->
+  <div class="card">
+    <h2>🎵 Audio</h2>
+    <label>Choose audio file</label>
+    <input type="file" id="audioFile" accept="audio/*">
+    <div class="hint" id="audioInfo">Koi file nahi choose ki gayi.</div>
+    <audio id="audioPlayer" controls style="width:100%;margin-top:10px;display:none;"></audio>
+  </div>
+
+  <!-- TRANSCRIPT -->
+  <div class="card">
+    <h2>📝 Transcript</h2>
+    <label>Segment mode</label>
+    <select id="segmentMode">
+      <option value="sentence">Sentence</option>
+    </select>
+    <div class="hint">Transcript sentence boundaries par split hoga.</div>
+
+    <label>Paste transcript (jo text audio me bola gaya hai)</label>
+    <textarea id="transcriptInput" placeholder="Yahan apna script/transcript paste karein..."></textarea>
+    <div class="hint" id="transcriptStatus"></div>
+
+    <button class="btn btn-secondary" id="buildTimelineBtn" style="margin-top:12px;">📐 Build Timeline from Transcript</button>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="card">
+    <h2>⚙️ Settings</h2>
+    <label>Project name</label>
+    <input type="text" id="projectName" value="Video 1">
+
+    <label>Transition between clips</label>
+    <select id="transition">
+      <option value="none">None (hard cut)</option>
+      <option value="crossfade">Crossfade (0.5s)</option>
+    </select>
+
+    <label>Max clip length: <span id="maxClipLenLabel">3s</span></label>
+    <input type="range" id="maxClipLen" min="2" max="6" step="1" value="3">
+    <div class="hint">Har segment itne second se lamba ho to naya stock clip lag jayega.</div>
+
+    <label>Export resolution</label>
+    <select id="exportRes">
+      <option value="1280x720">720p 30fps</option>
+      <option value="1920x1080">1080p 30fps</option>
+    </select>
+  </div>
+
+  <!-- GENERATE -->
+  <div class="card">
+    <h2>✨ Generate</h2>
+    <button class="btn btn-primary" id="generateBtn" disabled>✨ Generate Video</button>
+    <div class="status" id="genStatus"></div>
+    <div class="progress" id="genProgressWrap" style="display:none;"><div class="progress-fill" id="genProgress"></div></div>
+    <button class="btn btn-danger" id="cancelBtn" style="display:none;">Cancel render</button>
+  </div>
+
+  <!-- PREVIEW -->
+  <div class="card">
+    <h2>👁 Preview</h2>
+    <video id="previewVideo" controls style="display:none;"></video>
+    <a id="exportLink" class="btn btn-primary" style="display:none;text-decoration:none;" download="video.mp4">⬇ Export / Download</a>
+    <div class="hint" id="previewHint">Render complete hone ke baad yahan preview aayega.</div>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="card" id="timelineCard" style="display:none;">
+    <h2>🧩 Timeline (<span id="timelineCount">0/0</span>)</h2>
+    <div id="timelineList"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js"></script>
+<script>
+/* ---------- STATE ---------- */
+let audioFile = null;
+let audioDuration = 0;
+let segments = []; // {start,end,text,keywords,videoUrl,thumbUrl}
+const STOPWORDS = new Set(("the a an and or but of to in on for with is are was were be it this that as at by from we our us you your i so it's".split(" ")));
+
+/* ---------- ELEMENTS ---------- */
+const audioFileInput = document.getElementById('audioFile');
+const audioInfo = document.getElementById('audioInfo');
+const audioPlayer = document.getElementById('audioPlayer');
+const transcriptInput = document.getElementById('transcriptInput');
+const transcriptStatus = document.getElementById('transcriptStatus');
+const buildTimelineBtn = document.getElementById('buildTimelineBtn');
+const timelineCard = document.getElementById('timelineCard');
+const timelineList = document.getElementById('timelineList');
+const timelineCount = document.getElementById('timelineCount');
+const generateBtn = document.getElementById('generateBtn');
+const genStatus = document.getElementById('genStatus');
+const genProgressWrap = document.getElementById('genProgressWrap');
+const genProgress = document.getElementById('genProgress');
+const previewVideo = document.getElementById('previewVideo');
+const exportLink = document.getElementById('exportLink');
+const previewHint = document.getElementById('previewHint');
+const maxClipLen = document.getElementById('maxClipLen');
+const maxClipLenLabel = document.getElementById('maxClipLenLabel');
+
+maxClipLen.addEventListener('input', () => maxClipLenLabel.textContent = maxClipLen.value + 's');
+
+/* ---------- AUDIO UPLOAD ---------- */
+audioFileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  audioFile = file;
+  const url = URL.createObjectURL(file);
+  audioPlayer.src = url;
+  audioPlayer.style.display = 'block';
+  audioPlayer.onloadedmetadata = () => {
+    audioDuration = audioPlayer.duration;
+    audioInfo.textContent = `${file.name} · ${formatTime(audioDuration)}`;
+  };
+});
+
+function formatTime(sec){
+  sec = Math.round(sec);
+  const m = Math.floor(sec/60), s = sec%60;
+  return `${m}:${s.toString().padStart(2,'0')}`;
+}
+
+/* ---------- BUILD TIMELINE FROM TRANSCRIPT ---------- */
+buildTimelineBtn.addEventListener('click', async () => {
+  if (!audioFile){ alert('Pehle audio file upload karein.'); return; }
+  const key = document.getElementById('pexelsKey').value.trim();
+  if (!key){ alert('Pehle Pexels API key daalein.'); return; }
+  const text = transcriptInput.value.trim();
+  if (!text){ alert('Transcript paste karein.'); return; }
+
+  // 1. split into sentences
+  const sentences = text.match(/[^.!?]+[.!?]*/g).map(s => s.trim()).filter(Boolean);
+  if (!sentences.length){ alert('Transcript se sentences nahi mil sake.'); return; }
+
+  // 2. distribute timestamps proportionally by word count across audioDuration
+  const wordCounts = sentences.map(s => s.split(/\s+/).length);
+  const totalWords = wordCounts.reduce((a,b)=>a+b,0);
+  let cursor = 0;
+  segments = sentences.map((s,i) => {
+    const dur = (wordCounts[i]/totalWords) * audioDuration;
+    const seg = { start: cursor, end: cursor + dur, text: s, keywords: extractKeywords(s), videoUrl:null, thumbUrl:null };
+    cursor += dur;
+    return seg;
+  });
+
+  transcriptStatus.textContent = `Transcript ready (${segments.length} timed segments)`;
+  timelineCard.style.display = 'block';
+  renderTimeline();
+
+  // 3. fetch matching clips for each segment
+  for (let i = 0; i < segments.length; i++){
+    await matchClip(segments[i], key);
+    renderTimeline();
+  }
+  generateBtn.disabled = false;
+});
+
+function extractKeywords(sentence){
+  const words = sentence.toLowerCase().replace(/[^a-z0-9\s]/g,'').split(/\s+/)
+    .filter(w => w.length > 2 && !STOPWORDS.has(w));
+  return words.slice(0,3);
+}
+
+async function matchClip(seg, key){
+  const query = seg.keywords.join(' ') || 'nature';
+  try{
+    const res = await fetch(`https://api.pexels.com/videos/search?query=${encodeURIComponent(query)}&per_page=5&orientation=portrait`, {
+      headers: { Authorization: key }
+    });
+    const data = await res.json();
+    if (data.videos && data.videos.length){
+      pickRandomVideo(seg, data.videos);
+    }
+  } catch(e){
+    console.error('Pexels fetch failed for', query, e);
+  }
+}
+
+function pickRandomVideo(seg, videos){
+  const v = videos[Math.floor(Math.random()*videos.length)];
+  seg.thumbUrl = v.image;
+  const file = v.video_files.sort((a,b)=>a.width-b.width).find(f => f.width >= 640) || v.video_files[0];
+  seg.videoUrl = file.link;
+}
+
+/* ---------- RENDER TIMELINE ---------- */
+function renderTimeline(){
+  const ready = segments.filter(s => s.videoUrl).length;
+  timelineCount.textContent = `${ready}/${segments.length}`;
+  timelineList.innerHTML = '';
+  segments.forEach((seg, idx) => {
+    const div = document.createElement('div');
+    div.className = 'seg-card';
+    div.innerHTML = `
+      ${seg.thumbUrl ? `<img class="seg-thumb" src="${seg.thumbUrl}">` : `<div class="seg-thumb"></div>`}
+      <div style="flex:1;">
+        <div class="seg-meta">${formatTime(seg.start)} – ${formatTime(seg.end)} · ${seg.keywords.join(', ')}</div>
+        <div class="seg-text">${seg.text}</div>
+        <button class="btn btn-ghost" data-idx="${idx}">🔀 Replace with random scene</button>
+      </div>
+    `;
+    timelineList.appendChild(div);
+  });
+  timelineList.querySelectorAll('button[data-idx]').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      const idx = +e.target.dataset.idx;
+      const key = document.getElementById('pexelsKey').value.trim();
+      e.target.textContent = '...';
+      await matchClip(segments[idx], key);
+      renderTimeline();
+    });
+  });
+}
+
+/* ---------- GENERATE VIDEO (ffmpeg.wasm) ---------- */
+const { createFFmpeg, fetchFile } = FFmpeg;
+const ffmpeg = createFFmpeg({ log: true });
+let cancelled = false;
+
+generateBtn.addEventListener('click', async () => {
+  cancelled = false;
+  generateBtn.disabled = true;
+  document.getElementById('cancelBtn').style.display = 'block';
+  genProgressWrap.style.display = 'block';
+  genStatus.textContent = 'Loading engine...';
+  genProgress.style.width = '5%';
+
+  if (!ffmpeg.isLoaded()) await ffmpeg.load();
+  if (cancelled) return resetGenerateUI();
+
+  // write audio
+  genStatus.textContent = 'Preparing audio...';
+  ffmpeg.FS('writeFile', 'input_audio.mp3', await fetchFile(audioFile));
+
+  // download + write each clip
+  const listLines = [];
+  for (let i = 0; i < segments.length; i++){
+    if (cancelled) return resetGenerateUI();
+    const seg = segments[i];
+    genStatus.textContent = `Downloading clip ${i+1}/${segments.length}...`;
+    genProgress.style.width = `${10 + (i/segments.length)*60}%`;
+    const fname = `clip${i}.mp4`;
+    const trimmed = `seg${i}.mp4`;
+    ffmpeg.FS('writeFile', fname, await fetchFile(seg.videoUrl));
+    const [w,h] = document.getElementById('exportRes').value.split('x');
+    const dur = Math.max(1, (seg.end - seg.start)).toFixed(2);
+    await ffmpeg.run('-i', fname, '-t', dur, '-vf', `scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}`, '-an', trimmed);
+    listLines.push(`file '${trimmed}'`);
+  }
+
+  if (cancelled) return resetGenerateUI();
+  genStatus.textContent = 'Stitching clips...';
+  genProgress.style.width = '80%';
+  ffmpeg.FS('writeFile', 'list.txt', listLines.join('\n'));
+  await ffmpeg.run('-f','concat','-safe','0','-i','list.txt','-c','copy','stitched.mp4');
+
+  genStatus.textContent = 'Adding audio...';
+  genProgress.style.width = '90%';
+  await ffmpeg.run('-i','stitched.mp4','-i','input_audio.mp3','-c:v','copy','-c:a','aac','-shortest','output.mp4');
+
+  const data = ffmpeg.FS('readFile', 'output.mp4');
+  const blob = new Blob([data.buffer], { type: 'video/mp4' });
+  const url = URL.createObjectURL(blob);
+
+  previewVideo.src = url;
+  previewVideo.style.display = 'block';
+  previewHint.style.display = 'none';
+  exportLink.href = url;
+  exportLink.download = `${document.getElementById('projectName').value || 'video'}.mp4`;
+  exportLink.style.display = 'flex';
+
+  genStatus.textContent = 'Ready — click Export.';
+  genProgress.style.width = '100%';
+  document.getElementById('cancelBtn').style.display = 'none';
+  generateBtn.disabled = false;
+});
+
+document.getElementById('cancelBtn').addEventListener('click', () => {
+  cancelled = true;
+  resetGenerateUI();
+});
+
+function resetGenerateUI(){
+  genStatus.textContent = 'Cancelled.';
+  genProgressWrap.style.display = 'none';
+  document.getElementById('cancelBtn').style.display = 'none';
+  generateBtn.disabled = false;
+}
+</script>
+</body>
+</html>
